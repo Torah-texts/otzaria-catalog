@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ספריית אוצריא — איתור ספרים</title>
+<style>
+  :root{
+    --bg:#ffffff; --hover:#f6f5f2; --line:#ececea;
+    --text:#26221c; --muted:#a09a90; --accent:#a2701f; --accent-soft:#f4ead8;
+  }
+  *{box-sizing:border-box}
+  html{scrollbar-gutter:stable}
+  body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--text);
+    -webkit-font-smoothing:antialiased}
+  header{position:sticky;top:0;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);padding:22px 24px 18px;z-index:5}
+  .hwrap{max-width:820px;margin:0 auto}
+  h1{margin:0 0 14px;font-size:22px;font-weight:600;letter-spacing:-.2px}
+  h1 small{font-weight:400;color:var(--muted);font-size:13px;margin-inline-start:10px}
+  #search{width:100%;padding:12px 18px;font-size:15px;border:1px solid var(--line);
+    border-radius:12px;background:var(--bg);color:var(--text);outline:none;
+    transition:border-color .15s, box-shadow .15s}
+  #search::placeholder{color:var(--muted)}
+  #search:focus{border-color:#d8c9ac;box-shadow:0 0 0 4px var(--accent-soft)}
+  main{max-width:820px;margin:0 auto;padding:18px 24px 70px}
+  .cat>.row{display:flex;align-items:center;gap:10px;padding:9px 10px;cursor:pointer;border-radius:10px;user-select:none}
+  .cat>.row:hover{background:var(--hover)}
+  .arrow{width:12px;color:var(--muted);font-size:10px;transition:transform .18s;flex:none}
+  .open>.row .arrow{transform:rotate(-90deg);color:var(--accent)}
+  .cname{font-weight:600;font-size:15px}
+  .count{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+  .children{display:none;margin-inline-start:15px;border-inline-start:1px solid var(--line);
+    padding-inline-start:12px;margin-block:2px 6px}
+  .open>.children{display:block}
+  .book{display:flex;align-items:center;gap:10px;padding:7px 10px;cursor:pointer;border-radius:10px;font-size:14.5px}
+  .book:hover{background:var(--hover)}
+  .book .dot{width:5px;height:5px;border-radius:50%;background:var(--accent);opacity:.45;flex:none}
+  .book .src{font-size:10.5px;color:var(--muted);background:var(--hover);border-radius:20px;
+    padding:2px 9px;white-space:nowrap;flex:none}
+  .book:hover .src{background:#fff}
+  .crumb{color:var(--muted);font-size:12px;margin-inline-start:auto;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;max-width:45%}
+  #results{display:none}
+  .nores{color:var(--muted);padding:28px 10px;text-align:center}
+  /* reader */
+  #reader{position:fixed;inset:0;background:rgba(30,27,22,.35);display:none;z-index:20;backdrop-filter:blur(2px)}
+  #reader.on{display:flex}
+  .sheet{background:var(--bg);margin:auto;width:min(820px,94vw);height:92vh;border-radius:18px;
+    display:flex;flex-direction:column;box-shadow:0 24px 70px rgba(30,27,22,.28);overflow:hidden}
+  .rhead{padding:18px 26px 14px;border-bottom:1px solid var(--line)}
+  .rhead .top{display:flex;align-items:center;gap:12px}
+  .rhead h2{margin:0;font-size:19px;font-weight:600;flex:1}
+  .rhead .meta{color:var(--muted);font-size:13px;margin-top:6px;line-height:1.6}
+  .rhead a{color:var(--accent);font-size:13px;text-decoration:none;white-space:nowrap}
+  .rhead a:hover{text-decoration:underline}
+  #close{border:1px solid var(--line);background:var(--bg);color:var(--muted);font-size:14px;
+    border-radius:10px;padding:5px 14px;cursor:pointer}
+  #close:hover{background:var(--hover);color:var(--text)}
+  #rbody{flex:1;overflow:auto;padding:26px 34px 40px;font-size:17.5px;line-height:2;
+    white-space:pre-wrap;font-family:"Frank Ruhl Libre",David,Georgia,serif}
+  #rbody h1,#rbody h2,#rbody h3,#rbody h4{color:var(--accent);font-weight:600;line-height:1.4}
+  .loading{color:var(--muted);font-family:"Segoe UI",system-ui,sans-serif;font-size:14px}
+  footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:12.5px;line-height:1.9}
+  footer a{color:var(--accent);text-decoration:none}
+  footer a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <h1>ספריית אוצריא <small id="stats"></small></h1>
+    <input id="search" type="search" placeholder="חיפוש ספר, מחבר או קטגוריה…" autocomplete="off">
+  </div>
+</header>
+<main>
+  <div id="tree"></div>
+  <div id="results"></div>
+  <footer>
+    רשימה מסודרת של הספרים שבמאגר
+    <a href="https://github.com/Torah-texts/otzaria-library/tree/cc-by-nc-sa" target="_blank" rel="noopener">Torah-texts/otzaria-library</a>,
+    ברישיון <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.he" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>.
+    המקור של כל ספר (ספריא, דיקטה ועוד) מצוין לצידו.
+  </footer>
+</main>
+
+<div id="reader">
+  <div class="sheet">
+    <div class="rhead">
+      <div class="top">
+        <h2 id="rtitle"></h2>
+        <a id="rlink" target="_blank" rel="noopener">פתיחה ב-GitHub ↗</a>
+        <button id="close">סגור ✕</button>
+      </div>
+      <div class="meta" id="rmeta"></div>
+    </div>
+    <div id="rbody"></div>
+  </div>
+</div>
+
+<script type="application/json" id="data">__TREE_DATA__</script>
+<script>
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const RAW = 'https://raw.githubusercontent.com/Torah-texts/otzaria-library/7b4a085967ad37106de331bd41a921636c02c54a/';
+
+let bookCount = 0;
+const allBooks = [];
+(function index(node, trail){
+  const t = trail.concat(node.n);
+  node.b.forEach(b => { allBooks.push({b, trail: t.slice(1)}); bookCount++; });
+  node.c.forEach(c => index(c, t));
+})(DATA, []);
+document.getElementById('stats').textContent = bookCount.toLocaleString('he') + ' ספרים';
+
+function catEl(node){
+  const wrap = document.createElement('div');
+  wrap.className = 'cat';
+  const row = document.createElement('div');
+  row.className = 'row';
+  const n = countBooks(node);
+  row.innerHTML = '<span class="arrow">◀</span>' +
+    '<span class="cname"></span><span class="count">' + n.toLocaleString('he') + '</span>';
+  row.querySelector('.cname').textContent = node.n;
+  const kids = document.createElement('div');
+  kids.className = 'children';
+  let built = false;
+  row.onclick = () => {
+    if (!built){
+      node.c.forEach(c => kids.appendChild(catEl(c)));
+      node.b.forEach(b => kids.appendChild(bookEl(b)));
+      built = true;
+    }
+    wrap.classList.toggle('open');
+  };
+  wrap.append(row, kids);
+  return wrap;
+}
+function countBooks(n){ return n.b.length + n.c.reduce((s,c)=>s+countBooks(c),0); }
+
+function bookEl(b, trail){
+  const el = document.createElement('div');
+  el.className = 'book';
+  el.innerHTML = '<span class="dot"></span><span class="t"></span>' + (b.s ? '<span class="src"></span>' : '') +
+    (trail ? '<span class="crumb"></span>' : '');
+  el.querySelector('.t').textContent = b.t;
+  if (b.s) el.querySelector('.src').textContent = b.s;
+  if (trail) el.querySelector('.crumb').textContent = trail.join(' › ');
+  el.onclick = () => openBook(b, trail);
+  return el;
+}
+
+const treeDiv = document.getElementById('tree');
+DATA.c.forEach(c => treeDiv.appendChild(catEl(c)));
+DATA.b.forEach(b => treeDiv.appendChild(bookEl(b)));
+
+/* search */
+const results = document.getElementById('results');
+const searchBox = document.getElementById('search');
+searchBox.oninput = () => {
+  const q = searchBox.value.trim();
+  if (!q){ results.style.display='none'; treeDiv.style.display='block'; return; }
+  const terms = q.split(/\s+/);
+  const hits = allBooks.filter(({b, trail}) => {
+    const hay = b.t + ' ' + (b.a||'') + ' ' + trail.join(' ');
+    return terms.every(t => hay.includes(t));
+  }).slice(0, 300);
+  results.innerHTML = '';
+  if (!hits.length) results.innerHTML = '<div class="nores">לא נמצאו ספרים</div>';
+  hits.forEach(({b, trail}) => results.appendChild(bookEl(b, trail)));
+  treeDiv.style.display = 'none';
+  results.style.display = 'block';
+};
+
+/* reader */
+const reader = document.getElementById('reader');
+document.getElementById('close').onclick = () => reader.classList.remove('on');
+reader.onclick = e => { if (e.target === reader) reader.classList.remove('on'); };
+function sanitize(html){
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  doc.querySelectorAll('script,style,iframe,object,embed,link,meta').forEach(e => e.remove());
+  doc.querySelectorAll('*').forEach(e => {
+    [...e.attributes].forEach(a => {
+      if (/^on/i.test(a.name) || /^javascript:/i.test(a.value)) e.removeAttribute(a.name);
+    });
+  });
+  return [...doc.body.childNodes];
+}
+async function openBook(b, trail){
+  document.getElementById('rtitle').textContent = b.t;
+  const meta = [];
+  if (b.a) meta.push('מחבר: ' + b.a);
+  if (trail) meta.push(trail.join(' › '));
+  if (b.s) meta.push('מקור: ' + b.s);
+  if (b.d) meta.push(b.d);
+  document.getElementById('rmeta').textContent = meta.join('  •  ');
+  const body = document.getElementById('rbody');
+  const link = document.getElementById('rlink');
+  reader.classList.add('on');
+  if (!b.p){
+    link.style.display = 'none';
+    body.innerHTML = '<div class="loading">אין קובץ זמין לספר זה בענף ה-CC של המאגר.</div>';
+    return;
+  }
+  const url = RAW + encodeURI(b.p);
+  link.style.display = '';
+  link.href = 'https://github.com/Torah-texts/otzaria-library/blob/cc-by-nc-sa/' + encodeURI(b.p);
+  body.innerHTML = '<div class="loading">טוען את הספר…</div>';
+  try{
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(r.status);
+    const text = await r.text();
+    body.innerHTML = '';
+    body.append(...sanitize(text));
+  }catch(err){
+    body.innerHTML = '<div class="loading">הטעינה נכשלה (' + err.message + ') — נסה לפתוח ב-GitHub.</div>';
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+# local working files not part of the published catalog
+data/
+output/
+build_catalog.py
