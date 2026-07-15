@@ -1,6 +1,6 @@
 # קטלוג ספריית אוצריא
 
-**🌐 האתר החי: https://torah-texts.github.io/otzaria-catalog**
+**🌐 לאתר: https://torah-texts.github.io/otzaria-catalog**
 
 רשימה מסודרת של כל הספרים שבמאגר [Torah-texts/otzaria-library](https://github.com/Torah-texts/otzaria-library/tree/cc-by-nc-sa) —
 דף אחד עצמאי לאיתור, עיון וקריאה.
