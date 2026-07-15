@@ -104,11 +104,18 @@
 const DATA = JSON.parse(document.getElementById('data').textContent);
 const RAW = 'https://raw.githubusercontent.com/Torah-texts/otzaria-library/7b4a085967ad37106de331bd41a921636c02c54a/';
 
+const LICENSE_HTML = '<p>התוכן (הטקסטים והמטא-דאטה) מקורו ב<a href="https://github.com/Torah-texts/otzaria-library/tree/cc-by-nc-sa" target="_blank" rel="noopener">ספריית אוצריא</a> ומופץ ברישיון <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.he" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>.</p><p>קטלוג זה הוא ארגון מחדש של המטא-דאטה ומופץ תחת אותו רישיון (ראו <a href="https://github.com/Torah-texts/otzaria-catalog/blob/main/LICENSE" target="_blank" rel="noopener">LICENSE</a>).</p><p>הספרים עצמם מגיעים ממקורות שונים (ספריא, דיקטה ועוד) בכפוף לתנאי הרישיון של כל מקור; המקור מצוין בכל ספר.</p>';
+(function(){
+  let about = DATA.c.find(c => c.n === 'אודות התוכנה');
+  if (!about){ about = {n:'אודות התוכנה', c:[], b:[]}; DATA.c.push(about); }
+  about.b.push({t:'רישיון וייחוס', h: LICENSE_HTML});
+})();
+
 let bookCount = 0;
 const allBooks = [];
 (function index(node, trail){
   const t = trail.concat(node.n);
-  node.b.forEach(b => { allBooks.push({b, trail: t.slice(1)}); bookCount++; });
+  node.b.forEach(b => { allBooks.push({b, trail: t.slice(1)}); if (!b.h) bookCount++; });
   node.c.forEach(c => index(c, t));
 })(DATA, []);
 document.getElementById('stats').textContent = bookCount.toLocaleString('he') + ' ספרים';
@@ -197,6 +204,12 @@ async function openBook(b, trail){
   const body = document.getElementById('rbody');
   const link = document.getElementById('rlink');
   reader.classList.add('on');
+  if (b.h){
+    link.style.display = 'none';
+    body.innerHTML = '';
+    body.append(...sanitize(b.h));
+    return;
+  }
   if (!b.p){
     link.style.display = 'none';
     body.innerHTML = '<div class="loading">אין קובץ זמין לספר זה בענף ה-CC של המאגר.</div>';
